@@ -109,7 +109,12 @@ export class NetcastHub {
         key: tv.key,
         client: new NetcastClient({ host: tv.host, key: tv.key, request: this.request }),
         identity: this.identities[tv.host] ?? null,
-        snapshot: EMPTY_SNAPSHOT(),
+        // A new key for the same TV: keep what is known of its power, so the
+        // lifecycle log does not say "on" again.
+        snapshot:
+          old && old.host === tv.host
+            ? { ...EMPTY_SNAPSHOT(), on: old.snapshot.on }
+            : EMPTY_SNAPSHOT(),
         error: null,
         polledAt: 0,
         offUntil: 0,
