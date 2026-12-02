@@ -41,10 +41,10 @@ Namen der Funktionen beim Hinzufügen und die Sprache der Meldungen.
 | Lautstärke niedriger | Taste: einmal Lautstärke −.                                                                 |
 | Lautstärke höher     | Taste: einmal Lautstärke +.                                                                 |
 | Stumm                | Ob der Ton stumm ist; lässt sich schalten.                                                  |
-| Kanal                | Die Nummer des Kanals auf dem Bildschirm; beim Einstellen wird umgeschaltet.                |
+| Kanal                | Die Nummer des Kanals (0 auf einem Eingang); beim Einstellen wird umgeschaltet.             |
 | Voriger Kanal        | Taste: voriger Kanal.                                                                       |
 | Nächster Kanal       | Taste: nächster Kanal.                                                                      |
-| Sendername           | Der Name des Kanals auf dem Bildschirm.                                                     |
+| Sendername           | Der Name des Kanals auf dem Bildschirm oder des Eingangs.                                   |
 | Eingang              | Der angezeigte Eingang: TV, HDMI1, AV…                                                      |
 
 Der Fernseher wird vom Zeitgeber der Integration gelesen. Antwortet er nicht mehr, wird er als aus

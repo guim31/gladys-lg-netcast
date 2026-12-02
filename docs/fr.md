@@ -41,10 +41,10 @@ noms donnés aux fonctionnalités à l'ajout du téléviseur, et la langue des m
 | Diminuer le volume  | Bouton : un appui sur Volume −.                                                                |
 | Augmenter le volume | Bouton : un appui sur Volume +.                                                                |
 | Muet                | Le son est-il coupé ; se commande aussi.                                                       |
-| Chaîne              | Le numéro de la chaîne à l'écran ; le régler change de chaîne.                                 |
+| Chaîne              | Le numéro de la chaîne à l'écran (0 sur une entrée) ; le régler change de chaîne.              |
 | Chaîne précédente   | Bouton : chaîne précédente.                                                                    |
 | Chaîne suivante     | Bouton : chaîne suivante.                                                                      |
-| Nom de la chaîne    | Le nom de la chaîne à l'écran.                                                                 |
+| Nom de la chaîne    | Le nom de la chaîne à l'écran, ou de l'entrée.                                                 |
 | Entrée              | L'entrée affichée : TV, HDMI1, AV…                                                             |
 
 Le téléviseur est lu par le minuteur de l'intégration. Quand il ne répond plus, il est affiché

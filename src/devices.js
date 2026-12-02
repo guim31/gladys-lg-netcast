@@ -258,28 +258,40 @@ export function channelLabel(channel) {
   if (!channel) {
     return null;
   }
-  const number = channel.displayMajor ?? channel.major;
+  const number = channelNumber(channel);
   const parts = [number, channel.name].filter((part) => part !== null && part !== undefined);
   return parts.length ? fit(parts.join(' · '), TEXT_MAX) : null;
 }
 
+/** The number shown for a channel: displayMajor when the TV gives a real one. */
+export const channelNumber = (channel) =>
+  channel?.displayMajor > 0 ? channel.displayMajor : (channel?.major ?? null);
+
 /**
- * The state of every feature with a state (null: nothing to publish).
+ * The state of every feature with a state (null: nothing to publish). On an
+ * external input, the channel is 0 and its name is the input's, so a scene
+ * "channel = 2" stops matching.
  * @param {{ on: boolean, paired: boolean, volume: object|null, channel: object|null }} snapshot
  */
 export function featureValues(snapshot) {
   const on = snapshot.on === true;
   const known = on && snapshot.paired;
   const channel = known ? snapshot.channel : null;
-  const tuner = channel && Number.isInteger(channel.major) && channel.major > 0;
+  const number = channelNumber(channel);
+  const tuner = Number.isInteger(number) && number > 0;
+  const input = channel?.input ? fit(channel.input, TEXT_MAX) : null;
   return {
     [FEATURE_KEYS.POWER]: snapshot.on === null ? null : on ? 1 : 0,
     [FEATURE_KEYS.VOLUME]: known && snapshot.volume ? Math.max(0, snapshot.volume.level) : null,
     [FEATURE_KEYS.MUTE]: known && snapshot.volume ? (snapshot.volume.muted ? 1 : 0) : null,
-    [FEATURE_KEYS.CHANNEL]: tuner
-      ? Math.min(CHANNEL_MAX, channel.displayMajor ?? channel.major)
-      : null,
-    [FEATURE_KEYS.CHANNEL_NAME]: tuner && channel.name ? fit(channel.name, TEXT_MAX) : null,
-    [FEATURE_KEYS.INPUT]: channel?.input ? fit(channel.input, TEXT_MAX) : null,
+    [FEATURE_KEYS.CHANNEL]: !channel ? null : tuner ? Math.min(CHANNEL_MAX, number) : 0,
+    [FEATURE_KEYS.CHANNEL_NAME]: !channel
+      ? null
+      : tuner
+        ? channel.name
+          ? fit(channel.name, TEXT_MAX)
+          : null
+        : input,
+    [FEATURE_KEYS.INPUT]: input,
   };
 }

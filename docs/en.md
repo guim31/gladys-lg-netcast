@@ -37,10 +37,10 @@ TV is added, and the language of the messages.
 | Volume down  | Button: one press of Volume −.                                                   |
 | Volume up    | Button: one press of Volume +.                                                   |
 | Mute         | Whether the sound is muted; can be switched.                                     |
-| Channel      | The number of the channel on screen; setting it changes channel.                 |
+| Channel      | The number of the channel on screen (0 on an input); setting it changes channel. |
 | Channel down | Button: previous channel.                                                        |
 | Channel up   | Button: next channel.                                                            |
-| Channel name | The name of the channel on screen.                                               |
+| Channel name | The name of the channel on screen, or of the input.                              |
 | Input        | The input on screen: TV, HDMI1, AV…                                              |
 
 The TV is read on the integration's own timer. When it stops answering it is shown off, with an

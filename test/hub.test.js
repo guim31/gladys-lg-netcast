@@ -49,15 +49,15 @@ test('a paired TV becomes a device named after its model, keyed by its UUID', as
   }
 });
 
-test('an HDMI input: the input name, no channel', async () => {
+test('an HDMI input: the input name, channel 0', async () => {
   const tv = new FakeNetcast();
   tv.watchHdmi('HDMI2');
   const { gladys, app } = await createWorld({ tvs: { [HOST_1]: tv } });
   try {
     const { feature } = deviceOf(gladys);
     assert.equal(state(gladys, feature('input')), 'HDMI2');
-    assert.equal(state(gladys, feature('channel')), undefined);
-    assert.equal(state(gladys, feature('channel_name')), undefined);
+    assert.equal(state(gladys, feature('channel')), 0);
+    assert.equal(state(gladys, feature('channel_name')), 'HDMI2');
   } finally {
     await app.stop();
   }
@@ -169,13 +169,15 @@ test('turning off presses Power; turning on is refused in red, in four languages
 });
 
 test('the volume slider presses Volume + or − as many times as needed', async () => {
-  const { gladys, app, tvs } = await createWorld();
+  const { gladys, app, hub, tvs } = await createWorld();
   try {
     const { device, feature } = deviceOf(gladys);
     await gladys.fake.setValue(device, feature('volume'), 20);
+    await hub.idle();
     assert.equal(tvs[HOST_1].volume, 20);
     assert.equal(tvs[HOST_1].pressed.filter((key) => key === 'volume_up').length, 8);
     await gladys.fake.setValue(device, feature('volume'), 15);
+    await hub.idle();
     assert.equal(tvs[HOST_1].volume, 15);
     assert.equal(state(gladys, feature('volume')), 15);
   } finally {
@@ -197,13 +199,15 @@ test('mute follows the wanted state, without toggling twice', async () => {
 });
 
 test('a channel of the list is changed directly, another one is typed', async () => {
-  const { gladys, app, tvs } = await createWorld();
+  const { gladys, app, hub, tvs } = await createWorld();
   try {
     const { device, feature } = deviceOf(gladys);
     await gladys.fake.setValue(device, feature('channel'), 5);
+    await hub.idle();
     assert.deepEqual(tvs[HOST_1].channelChanges, [5]);
     assert.equal(state(gladys, feature('channel_name')), 'France 5');
     await gladys.fake.setValue(device, feature('channel'), 42);
+    await hub.idle();
     assert.deepEqual(tvs[HOST_1].pressed, ['number_4', 'number_2', 'ok']);
     assert.equal(state(gladys, feature('channel')), 42);
     const ack = await gladys.fake.setValue(device, feature('channel'), 0);
@@ -374,6 +378,72 @@ test('a firmware without rootservice.xml is keyed by its address once paired', a
     const { device } = deviceOf(gladys);
     assert.equal(device.external_id, gladys.externalId('tv:host-192-0-2-21'));
     assert.equal(device.name, `LG NetCast ${HOST_1}`);
+  } finally {
+    await app.stop();
+  }
+});
+
+test('a slow volume ramp answers Gladys at once and follows the last value asked', async () => {
+  // The core waits 5 s at most for a feature change: each press takes 0.3 s.
+  const gates = [];
+  const sleep = () => new Promise((resolve) => gates.push(resolve));
+  const tv = new FakeNetcast();
+  const { createFakeGladys } = await import('@gladysassistant/integration-sdk/testing');
+  const { registerHandlers } = await import('../src/app.js');
+  const gladys = createFakeGladys({ config: { tv_1_host: HOST_1, tv_1_key: KEY } });
+  const { fakeRequest } = await import('./helpers/fakeNetcast.js');
+  const app = registerHandlers(gladys, {
+    store: new MemoryStore(),
+    request: fakeRequest({ [HOST_1]: tv }),
+    timers: false,
+    sleep,
+    logger: captureLogger().logger,
+  });
+  await gladys.connect();
+  await app.ready;
+  const { device, feature } = deviceOf(gladys);
+  assert.deepEqual(await gladys.fake.setValue(device, feature('volume'), 40), { success: true });
+  while (tv.volume < 15) {
+    await new Promise((resolve) => setImmediate(resolve));
+    gates.shift()?.();
+  }
+  assert.deepEqual(await gladys.fake.setValue(device, feature('volume'), 10), { success: true });
+  const release = setInterval(() => gates.shift()?.(), 0);
+  await app.hub.idle();
+  clearInterval(release);
+  assert.equal(tv.volume, 10);
+  assert.equal(state(gladys, feature('volume')), 10);
+  await app.stop();
+});
+
+test('without a key, a TV that went off is shown off', async () => {
+  const { gladys, app, hub, tvs, clock } = await createWorld({ config: { tv_1_host: HOST_1 } });
+  try {
+    tvs[HOST_1].on = false;
+    clock.now += 60_000;
+    await hub.pollAll();
+    assert.equal(state(gladys, deviceOf(gladys).feature('power')), 0);
+    assert.deepEqual(gladys.fake.connectionStatus.message, CONNECTION_TEXT.noKey);
+  } finally {
+    await app.stop();
+  }
+});
+
+test('another TV answering at the same address becomes its own device', async () => {
+  const tvs = { [HOST_1]: new FakeNetcast() };
+  const { gladys, app, hub, clock } = await createWorld({ tvs });
+  try {
+    tvs[HOST_1].on = false;
+    clock.now += 60_000;
+    await hub.pollAll();
+    tvs[HOST_1] = new FakeNetcast({
+      uuid: '11111111-2222-4333-8444-555555555555',
+      model: '55LA860V',
+    });
+    clock.now += 60_000;
+    await hub.pollAll();
+    assert.equal(gladys.fake.discoveredDevices.length, 1);
+    assert.equal(gladys.fake.discoveredDevices[0].name, 'LG 55LA860V');
   } finally {
     await app.stop();
   }

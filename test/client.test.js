@@ -155,3 +155,29 @@ test('the real HTTP code talks to the fake TV served on a port', async () => {
     server.close();
   }
 });
+
+test('a command racing a read after an expired session opens one session, with the right id', async () => {
+  const tv = new FakeNetcast();
+  const client = clientOf(tv);
+  await client.volume();
+  tv.expireSession();
+  const before = tv.authRequests;
+  await Promise.all([client.volume(), client.sendKey('home'), client.currentChannel()]);
+  assert.deepEqual(tv.pressed, ['home']);
+  assert.equal(tv.authRequests - before, 1);
+});
+
+test('a ROAP 401 inside an HTTP 200 counts as an expired session', async () => {
+  const tv = new FakeNetcast();
+  const client = new NetcastClient({
+    host: HOST,
+    key: KEY,
+    request: async (options) => {
+      const answer = tv.handle(options);
+      return answer.status === 401 ? { status: 200, body: answer.body } : answer;
+    },
+  });
+  await client.volume();
+  tv.expireSession();
+  assert.equal((await client.volume()).level, 12);
+});

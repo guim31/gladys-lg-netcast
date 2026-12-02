@@ -14,7 +14,7 @@ import {
   FEATURE_KEYS,
   PUSH_KEYS,
   buildDevice,
-  channelLabel,
+  channelNumber,
   deviceIds,
   featureValues,
   platformIdFor,
@@ -120,6 +120,9 @@ export class NetcastHub {
         offUntil: 0,
         channels: null,
         channelsAt: 0,
+        task: null,
+        volumeTarget: null,
+        volumeRamp: false,
       });
     }
     this.lastStatus = null;
@@ -146,8 +149,48 @@ export class NetcastHub {
     this.stopped = true;
     clearInterval(this.timer);
     this.timer = null;
-    await this.polling;
+    await this.idle();
     await this.store.flush();
+  }
+
+  /** Resolves once no read and no background command is running. */
+  async idle() {
+    for (;;) {
+      const running = [this.polling, ...[...this.records.values()].map((r) => r.task)].filter(
+        Boolean,
+      );
+      if (!running.length) {
+        return;
+      }
+      await Promise.allSettled(running);
+    }
+  }
+
+  /**
+   * Runs a slow command after Gladys got its answer: the core waits 5 s at
+   * most for a feature change, a volume ramp or a typed channel takes more.
+   * One task at a time per TV; a failure is logged and the TV read again.
+   */
+  background(record, name, work) {
+    const previous = record.task ?? Promise.resolve();
+    const task = previous
+      .then(() => work())
+      .catch((err) => {
+        if (err?.kind === ERROR_KINDS.UNREACHABLE) {
+          this.markOff(record);
+        }
+        this.logger.warn(
+          `${this.label(record)}: ${name} failed: ${err?.message?.en ?? err?.message}`,
+        );
+      })
+      .then(() => (this.stopped ? undefined : this.refresh(record)))
+      .finally(() => {
+        if (record.task === task) {
+          record.task = null;
+        }
+      });
+    record.task = task;
+    return task;
   }
 
   // --- Logs: one line on the first failure, one on recovery ---------------------
@@ -177,7 +220,9 @@ export class NetcastHub {
   /** Reads every TV (skipping one read less than half a period ago), then publishes. */
   pollAll({ force = false } = {}) {
     if (this.polling) {
-      return this.polling;
+      // A forced read (new configuration, test) must not be lost in one
+      // already running with the previous state.
+      return force ? this.polling.then(() => this.pollAll({ force })) : this.polling;
     }
     this.polling = (async () => {
       const half = this.config.pollIntervalMs / 2;
@@ -197,15 +242,28 @@ export class NetcastHub {
     record.polledAt = this.now();
     const { client } = record;
     let info = null;
-    if (!record.identity) {
+    let noRootservice = false;
+    // rootservice.xml answers without pairing: it tells "off" from "on" for a
+    // TV without key, and which TV now answers at this address after a
+    // standby (two TVs may swap their DHCP addresses).
+    if (!record.identity || !record.key || record.snapshot.on !== true) {
       try {
         info = await client.deviceInfo();
       } catch (err) {
         if (err.kind === ERROR_KINDS.UNREACHABLE) {
+          client.session = null;
           this.markOff(record);
           return;
         }
-        // An older firmware without rootservice.xml: the pairing tells the rest.
+        noRootservice = err.notFound === true;
+      }
+    }
+    if (info?.uuid && record.identity) {
+      const platformId = platformIdFor(info, record.host);
+      if (platformId.startsWith('uuid-') && platformId !== record.identity.platformId) {
+        this.logger.info(`${this.label(record)}: another TV answers at this address`);
+        this.setIdentity(record, info);
+        client.session = null;
       }
     }
     if (this.now() < record.offUntil) {
@@ -215,18 +273,18 @@ export class NetcastHub {
     try {
       const volume = await client.volume();
       const channel = await client.currentChannel();
-      if (!record.identity) {
+      if (!record.identity && (info?.uuid || noRootservice)) {
         this.setIdentity(record, info ?? {});
       }
-      if (volume.max > 0 && volume.max !== record.identity.volumeMax) {
+      if (record.identity && volume.max > 0 && volume.max !== record.identity.volumeMax) {
         this.setIdentity(record, { ...record.identity, volumeMax: volume.max });
       }
       this.markOn(record, { paired: true, volume, channel });
       record.error = null;
       this.recovered(`read:${record.slot}`, `${this.label(record)} read again`);
     } catch (err) {
+      client.session = null;
       if (err.kind === ERROR_KINDS.UNREACHABLE) {
-        client.session = null;
         this.markOff(record);
         return;
       }
@@ -370,7 +428,7 @@ export class NetcastHub {
       return CONNECTION_TEXT.noTv;
     }
     for (const record of this.records.values()) {
-      if (!record.key && record.snapshot.on !== false) {
+      if (!record.key) {
         return CONNECTION_TEXT.noKey;
       }
       if (record.error === ERROR_KINDS.BAD_KEY) {
@@ -541,27 +599,63 @@ export class NetcastHub {
     return count;
   }
 
+  /** Checks the TV answers before a command that runs in the background. */
+  ensureOn(record) {
+    if (record.snapshot.on === false) {
+      throw new ActionFailure(ERROR_TEXT[ERROR_KINDS.UNREACHABLE]);
+    }
+  }
+
+  /**
+   * Sets the volume by Volume + / − presses (there is no absolute command),
+   * in the background. A new target while the ramp runs replaces the old
+   * one: the ramp follows the last value asked.
+   */
   async setVolume(record, target) {
     if (!Number.isFinite(target)) {
       throw new ActionFailure(ERROR_TEXT.refused);
     }
-    // Two passes, as pylgnetcast does: a press may be lost while the TV
-    // draws its volume bar.
-    for (let pass = 0; pass < 2; pass += 1) {
-      const volume = await this.run(record, (client) => client.volume());
-      const wanted = Math.round(Math.min(volume.max, Math.max(volume.min, target)));
+    this.ensureOn(record);
+    record.volumeTarget = Math.round(target);
+    if (record.volumeRamp) {
+      return;
+    }
+    record.volumeRamp = true;
+    this.background(record, 'volume', async () => {
+      try {
+        await this.rampVolume(record);
+      } finally {
+        record.volumeRamp = false;
+      }
+    });
+  }
+
+  async rampVolume(record) {
+    let volume = await record.client.volume();
+    let target = record.volumeTarget;
+    let checked = false;
+    for (let presses = 0; presses < MAX_VOLUME_STEPS && !this.stopped;) {
+      if (record.volumeTarget !== target) {
+        target = record.volumeTarget;
+        checked = false;
+      }
+      const wanted = Math.min(volume.max, Math.max(volume.min, target));
       const diff = wanted - volume.level;
       if (diff === 0) {
-        break;
+        if (checked) {
+          break;
+        }
+        // A press may be lost while the TV draws its volume bar: read again once.
+        volume = await record.client.volume();
+        checked = true;
+        continue;
       }
-      const key = diff > 0 ? 'volume_up' : 'volume_down';
-      for (let step = 0; step < Math.min(Math.abs(diff), MAX_VOLUME_STEPS); step += 1) {
-        await this.run(record, (client) => client.sendKey(key));
-        await this.sleep(this.stepDelayMs);
-      }
+      await record.client.sendKey(diff > 0 ? 'volume_up' : 'volume_down');
+      volume.level += Math.sign(diff);
+      presses += 1;
+      await this.sleep(this.stepDelayMs);
     }
-    this.logger.info(`${this.label(record)}: volume set to ${Math.round(target)}`);
-    await this.refresh(record);
+    this.logger.info(`${this.label(record)}: volume set to ${target}`);
   }
 
   async setMute(record, muted) {
@@ -575,33 +669,38 @@ export class NetcastHub {
 
   async channelList(record) {
     if (!record.channels || this.now() - record.channelsAt > CHANNELS_TTL_MS) {
-      record.channels = await this.run(record, (client) => client.channels());
+      record.channels = await record.client.channels();
       record.channelsAt = this.now();
     }
     return record.channels;
   }
 
-  /** Switches to a channel number: from the TV's list, else by typing its digits. */
+  /**
+   * Switches to a channel number: from the TV's list, else by typing its
+   * digits. In the background (the list may be long to read, the digits take
+   * a press each).
+   */
   async setChannel(record, number) {
     if (!Number.isInteger(number) || number < 1 || number > 9999) {
       throw new ActionFailure(ERROR_TEXT.badChannel);
     }
-    const channels = await this.channelList(record);
-    const matches = channels.filter((item) => (item.displayMajor ?? item.major) === number);
-    const current = record.snapshot.channel;
-    const match =
-      matches.find((item) => current && item.type === current.type) ?? matches[0] ?? null;
-    if (match) {
-      await this.run(record, (client) => client.changeChannel(match));
-    } else {
-      for (const key of [...digitKeys(number), 'ok']) {
-        await this.run(record, (client) => client.sendKey(key));
-        await this.sleep(this.stepDelayMs);
+    this.ensureOn(record);
+    this.background(record, 'channel', async () => {
+      const channels = await this.channelList(record);
+      const matches = channels.filter((item) => channelNumber(item) === number);
+      const current = record.snapshot.channel;
+      const match =
+        matches.find((item) => current && item.type === current.type) ?? matches[0] ?? null;
+      if (match) {
+        await record.client.changeChannel(match);
+      } else {
+        for (const key of [...digitKeys(number), 'ok']) {
+          await record.client.sendKey(key);
+          await this.sleep(this.stepDelayMs);
+        }
       }
-    }
-    this.logger.info(`${this.label(record)}: channel ${number}`);
-    await this.refresh(record);
-    return match ? channelLabel(match) : String(number);
+      this.logger.info(`${this.label(record)}: channel ${number}`);
+    });
   }
 
   // --- Configuration actions --------------------------------------------------------

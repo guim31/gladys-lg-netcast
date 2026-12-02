@@ -152,12 +152,19 @@ export class NetcastClient {
     this.key = key || null;
     this.request = request;
     this.session = null;
+    this.authenticating = null;
     this.queue = Promise.resolve();
   }
 
-  /** One HTTP exchange, after the previous one of this TV. */
+  /**
+   * One HTTP exchange, after the previous one of this TV. `options` may be a
+   * function, called when the exchange starts: the session it reads is the
+   * current one, not the one of the moment the request was queued.
+   */
   send(options) {
-    const run = this.queue.then(() => this.exchange(options));
+    const run = this.queue.then(() =>
+      this.exchange(typeof options === 'function' ? options() : options),
+    );
     this.queue = run.catch(() => {});
     return run;
   }
@@ -177,7 +184,11 @@ export class NetcastClient {
     } catch (err) {
       throw new NetcastError(ERROR_KINDS.UNREACHABLE, err.code || err.message);
     }
-    return { status: response.status, body: String(response.body ?? '') };
+    const text = String(response.body ?? '');
+    // Some firmwares answer HTTP 200 with the ROAP error inside the envelope.
+    const roap = tag(text, 'ROAPError');
+    const status = response.status === 200 && roap === '401' ? 401 : response.status;
+    return { status, body: text };
   }
 
   /** Model and identity; answers without pairing. */
@@ -193,7 +204,13 @@ export class NetcastClient {
       response = await ask('udap');
     }
     if (response.status !== 200) {
-      throw new NetcastError(ERROR_KINDS.PROTOCOL, `rootservice.xml: HTTP ${response.status}`);
+      const err = new NetcastError(
+        ERROR_KINDS.PROTOCOL,
+        `rootservice.xml: HTTP ${response.status}`,
+      );
+      // Only a firmware without rootservice.xml says 404 on both paths.
+      err.notFound = response.status === 404;
+      throw err;
     }
     return parseDeviceInfo(response.body);
   }
@@ -210,8 +227,17 @@ export class NetcastClient {
     }
   }
 
-  /** Opens a session with the pairing key. */
-  async authenticate() {
+  /** Opens a session with the pairing key; concurrent callers share one request. */
+  authenticate() {
+    if (!this.authenticating) {
+      this.authenticating = this.openSession().finally(() => {
+        this.authenticating = null;
+      });
+    }
+    return this.authenticating;
+  }
+
+  async openSession() {
     if (!this.key) {
       throw new NetcastError(ERROR_KINDS.NO_KEY, 'no pairing key');
     }
@@ -237,10 +263,21 @@ export class NetcastClient {
     if (!this.session) {
       await this.authenticate();
     }
-    let response = await this.send(build());
+    let used = null;
+    const current = () => {
+      used = this.session;
+      return build();
+    };
+    let response = await this.send(current);
     if (response.status === 401) {
-      await this.authenticate();
-      response = await this.send(build());
+      // Another caller may have opened a new session meanwhile: reuse it.
+      if (this.session === used) {
+        this.session = null;
+      }
+      if (!this.session) {
+        await this.authenticate();
+      }
+      response = await this.send(current);
     }
     if (response.status === 401) {
       throw new NetcastError(ERROR_KINDS.BAD_KEY, 'session refused');

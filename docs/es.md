@@ -41,10 +41,10 @@ nombres de las funciones al añadir el televisor y el idioma de los mensajes.
 | Bajar volumen    | Botón: una pulsación de Volumen −.                                                      |
 | Subir volumen    | Botón: una pulsación de Volumen +.                                                      |
 | Silencio         | Si el sonido está silenciado; también se controla.                                      |
-| Canal            | El número del canal en pantalla; al ajustarlo cambia de canal.                          |
+| Canal            | El número del canal en pantalla (0 en una entrada); al ajustarlo cambia de canal.       |
 | Canal anterior   | Botón: canal anterior.                                                                  |
 | Canal siguiente  | Botón: canal siguiente.                                                                 |
-| Nombre del canal | El nombre del canal en pantalla.                                                        |
+| Nombre del canal | El nombre del canal en pantalla, o de la entrada.                                       |
 | Entrada          | La entrada en pantalla: TV, HDMI1, AV…                                                  |
 
 El temporizador de la integración lee el televisor. Cuando deja de responder se muestra apagado,

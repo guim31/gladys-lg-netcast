@@ -291,9 +291,15 @@ rien de copié ; aucun téléviseur réel n'a servi.
   publier l'appareil d'un téléviseur éteint au démarrage.
 - **Pas d'allumage** : en veille le réseau est coupé (pas de WoL). « Ne répond pas » = éteint,
   transport `unreachable`. Après la touche Power, 20 s de grâce : le téléviseur répond encore.
-- **Pas de volume absolu** : appuis Volume +/− (300 ms, 50 au plus par passe, deux passes comme
-  pylgnetcast). L'entrée est en lecture seule (`inputSourceName`).
-- Les requêtes sont mises en file par téléviseur (firmwares lents, une requête à la fois).
+- **Pas de volume absolu** : appuis Volume +/− (300 ms, 50 au plus par changement, une relecture
+  de contrôle). **Le cœur n'attend que 5 s la réponse d'un `setValue`** (`COMMAND_TIMEOUT_MS`) :
+  rampe de volume et changement de chaîne tournent en arrière-plan (`hub.background`, une tâche
+  par téléviseur), la rampe suit la dernière cible demandée ; `hub.idle()` les attend (tests, arrêt). L'entrée est en lecture seule (`inputSourceName`).
+- Les requêtes sont mises en file par téléviseur (firmwares lents, une requête à la fois) ; le corps
+  d'une commande est construit au départ de la requête (session courante), une seule
+  authentification à la fois. Un `ROAPError` 401 dans un HTTP 200 compte comme un 401.
+- rootservice.xml est relu sans clé, et à chaque retour d'allumage : distingue « éteint » sans
+  appairage, et détecte un autre téléviseur à la même adresse (échange DHCP).
 
 **Pièges rencontrés ici**
 
