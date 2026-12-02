@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
 ### Added
 
 - LG NetCast 3.0 / 4.0 Smart TVs (2012-2014), up to two, controlled locally
@@ -22,3 +24,6 @@ the notes of the version's GitHub Release.
 - Dashboard widgets: an LG remote (state, channel, volume, turn off, volume,
   mute) and four remote keys of your choice.
 - Documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-lg-netcast/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-lg-netcast/releases/tag/v1.0.0
