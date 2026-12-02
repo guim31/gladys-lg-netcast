@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "volume"  # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,15 +31,24 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK wiring only: registerHandlers, shutdown, connect()
+src/app.js                        every SDK handler, wired to the hub (the tests use it too)
+src/hub.js                        NetcastHub: one record per TV, poll timer, states, transports,
+                                  connection status, commands, pairing actions
+src/devices.js                    the device of a TV: features, names, states
+src/netcast/client.js             ROAP client (port 8080): auth, session, queries, commands, XML parsers
+src/netcast/http.js               the only network code (node:http), a test seam
+src/netcast/keys.js               remote keys: our stable keys, LG key codes, labels, icons
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widgets: remote, keys
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+src/store.js                      /data/lg-netcast-state.json: identity of each TV, by address
+src/texts.js                      messages in four languages, ActionFailure
+gladys-assistant-integration.json manifest: name, config_schema, actions, scenes, widgets...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys, same sections
+test/fixtures/netcast/            answers in the shape pylgnetcast parses (no real TV available)
+test/helpers/fakeNetcast.js       in-memory NetCast TV (ROAP), with fakeRequest (the HTTP seam)
+test/helpers/netcastServer.js     the fake TV on a real port (NETCAST_FAKE_SERVE=1, Docker checks)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
@@ -58,7 +67,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -78,8 +87,10 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in four languages (English, French, German with
+  "du", Spanish with "usted"): action messages, manifest texts, widget
+  contents, feature names, and `docs/{en,fr,de,es}.md` with the same sections.
+  `test/i18n.test.js` checks them.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +270,34 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## LG NetCast (propre à cette intégration)
+
+**API « ROAP » des NetCast 3.0/4.0** (2012-2014), HTTP en clair sur le port 8080, corps XML
+`application/atom+xml`. Sources : pylgnetcast (MIT) et l'intégration HA `lg_netcast` (Apache 2.0),
+rien de copié ; aucun téléviseur réel n'a servi.
+
+- `POST /roap/api/auth` `<auth><type>AuthKeyReq</type></auth>` affiche la clé d'appairage ;
+  `<type>AuthReq</type><value>clé</value>` rend `<session>`. Mauvaise clé : HTTP 401. La clé ne
+  change pas : elle vit dans la config (champ `string`, pas `secret` : elle s'affiche à l'écran).
+- `GET /roap/api/data?target=volume_info|cur_channel|channel_list` (session requise, 401 sinon :
+  le client se ré-authentifie une fois). Réponses `<envelope><ROAPError>200</ROAPError>…<data>…`.
+- `POST /roap/api/command` `<command><session>N</session><type>HandleKeyInput</type><value>code`
+  (forme de pylgnetcast, `<type>` et non `<name>` de lgcommander) ; `HandleChannelChange` renvoie
+  tel quel l'élément `<data>` de `channel_list`, comme pylgnetcast.
+- Identité : `GET /roap/api/data?target=rootservice.xml` avec **`User-Agent: UDAP/2.0`**, sans
+  appairage (`device/uuid`, `modelName`) ; repli `/udap/...` sur 404, puis `host-<adresse>` si le
+  firmware n'en donne pas (dit dans la doc). L'identité est gardée dans `/data` par adresse, pour
+  publier l'appareil d'un téléviseur éteint au démarrage.
+- **Pas d'allumage** : en veille le réseau est coupé (pas de WoL). « Ne répond pas » = éteint,
+  transport `unreachable`. Après la touche Power, 20 s de grâce : le téléviseur répond encore.
+- **Pas de volume absolu** : appuis Volume +/− (300 ms, 50 au plus par passe, deux passes comme
+  pylgnetcast). L'entrée est en lecture seule (`inputSourceName`).
+- Les requêtes sont mises en file par téléviseur (firmwares lents, une requête à la fois).
+
+**Pièges rencontrés ici**
+
+- `node --test` exécute **tout fichier `.js` sous `test/`**, aides comprises : le serveur du faux
+  téléviseur ne démarre qu'avec `NETCAST_FAKE_SERVE=1`, sinon la suite ne se termine jamais.
+- Le faux Gladys renvoie `data: { outputs }` pour une action de scène et `data` = valeur résolue
+  pour `setValue` : un handler de `setValue` ne renvoie rien.

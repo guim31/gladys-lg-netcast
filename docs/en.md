@@ -1,61 +1,93 @@
-# Demo Devices Template
+# LG NetCast TV
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Controls the **LG Smart TVs running NetCast 3.0 or 4.0** (models from 2012 to 2014) from Gladys,
+on your local network: turn off, volume, mute, channels and every key of the remote. No account,
+no cloud.
 
-## What you get
+> **Developed without the hardware: feedback welcome.** The integration follows the protocol as
+> the open-source clients describe it (pylgnetcast, Home Assistant) and was tested against a
+> simulated TV only. Tell us how it behaves with yours:
+> [github.com/guim31/gladys-lg-netcast/issues](https://github.com/guim31/gladys-lg-netcast/issues).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What you need
 
-## Configuration
+- An LG TV with **NetCast 3.0 or 4.0** (2012-2014 Smart TVs: LM, LA, LN… series). For an LG
+  TV with **webOS** (most models from 2014 on), install the **LG webOS** integration instead.
+- The TV on the same network as Gladys, with a **fixed IP address** (a DHCP reservation in your
+  router).
+- The TV turned on during the pairing.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+## Set up
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+1. Turn the TV on, then type its IP address in **TV 1: address** and save.
+2. Run **Show the pairing key on the TV**: a key (usually six digits) appears on the screen.
+3. Type it in **TV 1: pairing key** and save. The key does not change: this is done once.
+4. Run **Test the connection** to check, then add the TV from the **Discover** tab.
 
-## Actions
+A second TV goes in the **TV 2** fields. **Refresh interval** sets how often the TVs are read
+(10 s by default). **Language of feature names** sets the names given to the features when the
+TV is added, and the language of the messages.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+## The device of each TV
 
-## Scenes
+| Feature      | What it does                                                                     |
+| ------------ | -------------------------------------------------------------------------------- |
+| Power        | On while the TV answers. Set to off to turn the TV off (turning on: see Limits). |
+| Volume       | The volume of the TV (0 to 100); setting it presses Volume + or − step by step.  |
+| Volume down  | Button: one press of Volume −.                                                   |
+| Volume up    | Button: one press of Volume +.                                                   |
+| Mute         | Whether the sound is muted; can be switched.                                     |
+| Channel      | The number of the channel on screen; setting it changes channel.                 |
+| Channel down | Button: previous channel.                                                        |
+| Channel up   | Button: next channel.                                                            |
+| Channel name | The name of the channel on screen.                                               |
+| Input        | The input on screen: TV, HDMI1, AV…                                              |
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
-
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The TV is read on the integration's own timer. When it stops answering it is shown off, with an
+"unreachable" badge: in standby, NetCast TVs cut their network.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- **LG remote**: the state of the TV, the channel or input on screen, the volume, and the
+  **Turn off**, **Volume −**, **Volume +** and **Mute** buttons. Each button can be hidden in the
+  widget settings.
+- **LG keys**: four keys of the remote of your choice (Channel −, Channel +, Home and Back by
+  default; arrows, OK, colour keys, Input…). "None" hides a slot. Place two of them for a full
+  pad.
+
+Both show the name you gave the TV in Gladys; leave the TV setting empty for the first TV.
+
+## Scenes
+
+The device features already work in scenes: turn the TV off, set the volume, mute, go to a
+channel, or start a scene when the TV is turned on (Power changes to on).
+
+The action **Press a key of the LG remote** sends any other key (Home, OK, arrows, colour keys,
+Input, Guide…) to a TV, up to 20 times in a row, and gives the number of presses sent to the next
+actions.
+
+Ideas: mute the TV when the doorbell rings; turn it off when everybody left; switch to the news
+channel at 8 pm.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"Pairing needed"**: the pairing key is missing; run **Show the pairing key on the TV** with
+  the TV on.
+- **"The TV refused the pairing key"**: show it again and type it exactly as displayed.
+- **"The TV does not answer"**: the TV is off, or its address changed (set a DHCP reservation).
+  Check that nothing blocks port 8080 between Gladys and the TV.
+- **"Unexpected answer"**: the TV is probably not a NetCast 3.0/4.0 model (webOS, or a 2011
+  NetCast 2.0 TV).
+- The volume moves slowly: there is no "set volume" command on these TVs, only Volume + and −,
+  one press every 0.3 s (50 presses at most per change).
+
+## Limits
+
+- **No turning on over the network**: in standby, NetCast TVs cut their network and ignore
+  Wake-on-LAN. Turn them on with the remote (or an infrared blaster).
+- The input is read only: the protocol has no reliable way to choose one; the **Input** key cycles
+  through them.
+- Channel changes use the channel list of the TV; a number missing from it is typed digit by digit.
+- NetCast 2.0 TVs (2011, "HDCP" protocol) and webOS TVs are not supported.
+- A TV whose firmware gives no identifier is known by its address: keep the address fixed.
+- Not affiliated with LG Electronics. LG and NetCast are trademarks of LG Electronics.

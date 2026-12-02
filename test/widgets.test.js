@@ -1,77 +1,137 @@
+// -----------------------------------------------------------------------------
+// Dashboard widgets: valid content (the core budget) in every state and
+// language, the buttons that can be hidden, the actions.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { FakeNetcast } from './helpers/fakeNetcast.js';
+import { HOST_1, createWorld, deviceOf } from './helpers/world.js';
+import { ERROR_TEXT } from '../src/texts.js';
+import { DEFAULT_KEYS, chosenKeys } from '../src/widgets.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const LANGS = ['en', 'fr', 'de', 'es'];
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+const states = {
+  'on a channel': () => new FakeNetcast(),
+  'on HDMI, muted': () => {
+    const tv = new FakeNetcast();
+    tv.watchHdmi();
+    tv.muted = true;
+    return tv;
+  },
+  off: () => new FakeNetcast({ on: false }),
+};
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
+for (const [label, make] of Object.entries(states)) {
+  test(`the widgets are valid contents (${label})`, async () => {
+    const { gladys, app } = await createWorld({ tvs: { [HOST_1]: make() } });
+    try {
+      for (const language of LANGS) {
+        for (const key of ['remote', 'keys']) {
+          const ack = await gladys.fake.widgetGet(key, { settings: {}, language });
+          assert.equal(ack.success, true);
+          assert.deepEqual(validateWidgetContent(ack.data.content), [], `${key} ${language}`);
+        }
+      }
+    } finally {
+      await app.stop();
+    }
+  });
+}
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
+test('the remote shows the channel and the volume, and its buttons can be hidden', async () => {
+  const { gladys, app } = await createWorld();
   try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
+    const { content } = (await gladys.fake.widgetGet('remote', { settings: {}, language: 'fr' }))
+      .data;
+    const [status, ...buttons] = content.components;
+    assert.deepEqual(
+      status.items.map((item) => item.value),
+      ['Allumé', '2 · France 2', 12],
     );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
-  );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
-});
-
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
+    assert.deepEqual(
+      buttons.map((button) => button.action.key),
+      ['power', 'volume_down', 'volume_up', 'mute'],
+    );
+    const hidden = await gladys.fake.widgetGet('remote', {
+      settings: { show_power: false, show_volume: false, show_mute: false },
+      language: 'fr',
     });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
+    assert.equal(hidden.data.content.components.length, 1);
+  } finally {
+    await app.stop();
   }
 });
 
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+test('the remote buttons act on the TV; Turn off says so', async () => {
+  const { gladys, app, tvs } = await createWorld();
+  try {
+    for (const key of ['volume_up', 'mute']) {
+      const ack = await gladys.fake.widgetAction('remote', key, {}, { settings: {} });
+      assert.equal(ack.success, true);
+    }
+    const off = await gladys.fake.widgetAction('remote', 'power', {}, { settings: {} });
+    assert.equal(off.success, true);
+    assert.match(JSON.stringify(off.data), /LG 42LM670S-ZA éteint/);
+    assert.deepEqual(tvs[HOST_1].pressed, ['volume_up', 'mute', 'power']);
+    const failed = await gladys.fake.widgetAction('remote', 'volume_up', {}, { settings: {} });
+    assert.equal(failed.success, false);
+    assert.equal(failed.error.fr, ERROR_TEXT.unreachable.fr);
+  } finally {
+    await app.stop();
+  }
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('the widget shows the name given in Gladys', async () => {
+  const { gladys, app } = await createWorld();
+  try {
+    const { device } = deviceOf(gladys);
+    gladys.devices.push({ ...device, name: 'Télé de la cuisine' });
+    const ack = await gladys.fake.widgetGet('keys', { settings: {}, language: 'fr' });
+    assert.equal(ack.data.content.components[0].items[0].label, 'Télé de la cuisine');
+  } finally {
+    await app.stop();
+  }
+});
+
+test('the keys widget: four keys of the settings, "none" hides one', async () => {
+  assert.deepEqual(chosenKeys({}), [...DEFAULT_KEYS]);
+  assert.deepEqual(chosenKeys({ key_1: 'red', key_2: 'none', key_3: 'power', key_4: 'x' }), [
+    'red',
+    null,
+    'home',
+    'back',
+  ]);
+  const { gladys, app, tvs } = await createWorld();
+  try {
+    const settings = { key_1: 'ok', key_2: 'none' };
+    const { content } = (await gladys.fake.widgetGet('keys', { settings, language: 'de' })).data;
+    assert.deepEqual(
+      content.components.slice(1).map((button) => [button.label, button.action.key]),
+      [
+        ['OK', 'key_1'],
+        ['Home', 'key_3'],
+        ['Zurück', 'key_4'],
+      ],
+    );
+    const ack = await gladys.fake.widgetAction('keys', 'key_1', { key: 'ok' }, { settings });
+    assert.equal(ack.success, true);
+    assert.deepEqual(tvs[HOST_1].pressed, ['ok']);
+  } finally {
+    await app.stop();
+  }
+});
+
+test('without a TV, the widgets ask for one', async () => {
+  const { gladys, app } = await createWorld({ config: {} });
+  try {
+    const ack = await gladys.fake.widgetGet('remote', { settings: {}, language: 'en' });
+    assert.match(ack.data.content.components[0].text, /No LG TV yet/);
+    const action = await gladys.fake.widgetAction('remote', 'mute', {}, { settings: {} });
+    assert.equal(action.success, false);
+  } finally {
+    await app.stop();
+  }
 });

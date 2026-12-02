@@ -30,6 +30,16 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Configuration** (stored by Gladys): the address and the pairing key of
+  each TV. The pairing key is shown on the TV screen to anyone in the room and
+  only gives access to the TV remote API; it is never written to the logs.
+- **`/data/lg-netcast-state.json`**: the identity of each TV (UUID, model,
+  volume range), by address. No secret.
+- **Network**: plain HTTP to port 8080 of the TVs on the local network, as
+  their firmware requires (no TLS on NetCast). No cloud, no other host.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the TVs and their firmware.
