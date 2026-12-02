@@ -599,10 +599,16 @@ export class NetcastHub {
     return count;
   }
 
-  /** Checks the TV answers before a command that runs in the background. */
+  /** Checks the TV answers and is paired before a command that runs in the background. */
   ensureOn(record) {
     if (record.snapshot.on === false) {
       throw new ActionFailure(ERROR_TEXT[ERROR_KINDS.UNREACHABLE]);
+    }
+    if (!record.key) {
+      throw new ActionFailure(ERROR_TEXT[ERROR_KINDS.NO_KEY]);
+    }
+    if (record.error === ERROR_KINDS.BAD_KEY) {
+      throw new ActionFailure(ERROR_TEXT[ERROR_KINDS.BAD_KEY]);
     }
   }
 

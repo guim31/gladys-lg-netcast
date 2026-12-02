@@ -448,3 +448,22 @@ test('another TV answering at the same address becomes its own device', async ()
     await app.stop();
   }
 });
+
+test('volume and channel fail in red at once on a TV not paired', async () => {
+  for (const config of [{ tv_1_host: HOST_1 }, { tv_1_host: HOST_1, tv_1_key: '000000' }]) {
+    const { gladys, app } = await createWorld({ config });
+    try {
+      const { device, feature } = deviceOf(gladys);
+      for (const [key, value] of [
+        ['volume', 30],
+        ['channel', 5],
+      ]) {
+        const ack = await gladys.fake.setValue(device, feature(key), value);
+        assert.equal(ack.success, false, key);
+        assert.match(ack.error.fr, /clé d'appairage/);
+      }
+    } finally {
+      await app.stop();
+    }
+  }
+});
