@@ -1,67 +1,101 @@
-# Template de démonstration
+# Téléviseur LG NetCast
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Pilote depuis Gladys les **téléviseurs LG Smart TV sous NetCast 3.0 ou 4.0** (modèles 2012 à
+2014), en local : extinction, volume, muet, chaînes et toutes les touches de la télécommande. Ni
+compte, ni cloud.
 
-## Ce que vous obtenez
+> **Développée sans le matériel : vos retours sont les bienvenus.** L'intégration suit le
+> protocole tel que le décrivent les clients libres (pylgnetcast, Home Assistant) et n'a été
+> testée que contre un téléviseur simulé. Dites-nous comment elle se comporte avec le vôtre :
+> [github.com/guim31/gladys-lg-netcast/issues](https://github.com/guim31/gladys-lg-netcast/issues).
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu'il faut
 
-## Configuration
+- Un téléviseur LG sous **NetCast 3.0 ou 4.0** (Smart TV 2012-2014 : séries LM, LA, LN…). Pour un
+  téléviseur LG sous **webOS** (la plupart des modèles depuis 2014), installez plutôt
+  l'intégration **LG webOS**.
+- Le téléviseur sur le même réseau que Gladys, avec une **adresse IP fixe** (réservation DHCP dans
+  la box).
+- Le téléviseur allumé pendant l'appairage.
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+## Mise en route
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+1. Allumez le téléviseur, saisissez son adresse IP dans **Téléviseur 1 : adresse** et enregistrez.
+2. Lancez **Afficher la clé d'appairage sur le téléviseur** : une clé (en général six chiffres)
+   s'affiche à l'écran.
+3. Saisissez-la dans **Téléviseur 1 : clé d'appairage** et enregistrez. La clé ne change pas :
+   c'est à faire une fois.
+4. Lancez **Tester la connexion** pour vérifier, puis ajoutez le téléviseur depuis l'onglet
+   **Découverte**.
 
-## Actions
+Un second téléviseur se règle dans les champs **Téléviseur 2**. **Intervalle de rafraîchissement**
+règle la fréquence de lecture (10 s par défaut). **Langue des noms de fonctionnalités** choisit les
+noms donnés aux fonctionnalités à l'ajout du téléviseur, et la langue des messages.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## L'appareil de chaque téléviseur
 
-## Scènes
+| Fonctionnalité      | Rôle                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Marche / arrêt      | Allumé tant que le téléviseur répond. À arrêt, éteint le téléviseur (allumage : voir Limites). |
+| Volume              | Le volume du téléviseur (0 à 100) ; le régler appuie sur Volume + ou − pas à pas.              |
+| Diminuer le volume  | Bouton : un appui sur Volume −.                                                                |
+| Augmenter le volume | Bouton : un appui sur Volume +.                                                                |
+| Muet                | Le son est-il coupé ; se commande aussi.                                                       |
+| Chaîne              | Le numéro de la chaîne à l'écran (0 sur une entrée) ; le régler change de chaîne.              |
+| Chaîne précédente   | Bouton : chaîne précédente.                                                                    |
+| Chaîne suivante     | Bouton : chaîne suivante.                                                                      |
+| Nom de la chaîne    | Le nom de la chaîne à l'écran, ou de l'entrée.                                                 |
+| Entrée              | L'entrée affichée : TV, HDMI1, AV…                                                             |
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
-
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+Le téléviseur est lu par le minuteur de l'intégration. Quand il ne répond plus, il est affiché
+éteint, avec un badge « injoignable » : en veille, les téléviseurs NetCast coupent leur réseau.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+- **Télécommande LG** : l'état du téléviseur, la chaîne ou l'entrée à l'écran, le volume, et les
+  boutons **Éteindre**, **Volume −**, **Volume +** et **Muet**. Chaque bouton peut être masqué
+  dans les réglages du widget.
+- **Touches LG** : quatre touches de télécommande au choix (Chaîne −, Chaîne +, Accueil et Retour
+  par défaut ; flèches, OK, touches de couleur, Entrée…). « Aucune » masque un emplacement.
+  Placez-en deux pour un pavé complet.
+
+Les deux affichent le nom donné au téléviseur dans Gladys ; laissez le réglage du téléviseur vide
+pour le premier.
+
+## Scènes
+
+Les fonctionnalités de l'appareil servent déjà dans les scènes : éteindre le téléviseur, régler le
+volume, couper le son, mettre une chaîne, ou lancer une scène quand le téléviseur s'allume (Marche
+/ arrêt passe à marche).
+
+L'action **Appuyer sur une touche de la télécommande LG** envoie n'importe quelle autre touche
+(Accueil, OK, flèches, touches de couleur, Entrée, Guide TV…) à un téléviseur, jusqu'à 20 fois de
+suite, et donne aux actions suivantes le nombre d'appuis envoyés.
+
+Idées : couper le son quand on sonne à la porte ; éteindre quand tout le monde est parti ; mettre
+la chaîne d'info à 20 h.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Appairage nécessaire »** : la clé d'appairage manque ; lancez **Afficher la clé d'appairage
+  sur le téléviseur**, téléviseur allumé.
+- **« Le téléviseur refuse la clé d'appairage »** : affichez-la de nouveau et saisissez-la telle
+  quelle.
+- **« Le téléviseur ne répond pas »** : il est éteint, ou son adresse a changé (faites une
+  réservation DHCP). Vérifiez que rien ne bloque le port 8080 entre Gladys et le téléviseur.
+- **« Réponse inattendue »** : ce n'est sans doute pas un modèle NetCast 3.0/4.0 (webOS, ou
+  NetCast 2.0 de 2011).
+- Le volume bouge lentement : ces téléviseurs n'ont pas de commande « régler le volume », seulement
+  Volume + et −, un appui toutes les 0,3 s (50 appuis au plus par changement).
+
+## Limites
+
+- **Pas d'allumage par le réseau** : en veille, les téléviseurs NetCast coupent leur réseau et
+  ignorent le Wake-on-LAN. Allumez-les à la télécommande (ou par un émetteur infrarouge).
+- L'entrée est en lecture seule : le protocole n'a pas de moyen fiable d'en choisir une ; la
+  touche **Entrée** les fait défiler.
+- Le changement de chaîne s'appuie sur la liste des chaînes du téléviseur ; un numéro absent est
+  tapé chiffre par chiffre.
+- Les téléviseurs NetCast 2.0 (2011, protocole « HDCP ») et webOS ne sont pas pris en charge.
+- Un téléviseur dont le firmware ne donne pas d'identifiant est reconnu par son adresse : gardez-la fixe.
+- Sans lien avec LG Electronics. LG et NetCast sont des marques de LG Electronics.

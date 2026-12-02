@@ -1,177 +1,2758 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "LG NetCast TV",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "LG NetCast Smart TVs (2012-2014): power off, volume, mute, channels and remote keys, locally.",
+    "fr": "Téléviseurs LG NetCast (2012-2014) : extinction, volume, muet, chaînes et touches, en local.",
+    "de": "LG-NetCast-Fernseher (2012-2014): Ausschalten, Lautstärke, Stumm, Kanäle und Tasten, lokal.",
+    "es": "Televisores LG NetCast (2012-2014): apagado, volumen, silencio, canales y teclas, en local."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-lg-netcast:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-lg-netcast/main/cover.png",
+  "categories": ["multimedia"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Your LG NetCast TV",
+        "fr": "Votre téléviseur LG NetCast",
+        "de": "Dein LG-NetCast-Fernseher",
+        "es": "Su televisor LG NetCast"
       },
-      "links": [
+      "description": {
+        "en": "LG Smart TVs with NetCast 3.0 or 4.0 (2012 to 2014). Turn the TV on, type its address and save, run \"Show the pairing key on the TV\", then type the key shown and save again. For webOS TVs (2014 and later), use the LG webOS integration.",
+        "fr": "Téléviseurs LG sous NetCast 3.0 ou 4.0 (2012 à 2014). Allumez le téléviseur, saisissez son adresse, enregistrez, lancez « Afficher la clé d'appairage sur le téléviseur », puis saisissez la clé affichée et enregistrez. Pour un téléviseur webOS (2014 et après), utilisez l'intégration LG webOS.",
+        "de": "LG-Smart-TVs mit NetCast 3.0 oder 4.0 (2012 bis 2014). Schalte den Fernseher ein, gib seine Adresse ein und speichere, starte „Kopplungsschlüssel am Fernseher anzeigen“, gib dann den angezeigten Schlüssel ein und speichere erneut. Für webOS-Fernseher (ab 2014) nimm die Integration LG webOS.",
+        "es": "Televisores LG Smart TV con NetCast 3.0 o 4.0 (2012 a 2014). Encienda el televisor, escriba su dirección y guarde, ejecute «Mostrar la clave de emparejamiento en el televisor», escriba la clave mostrada y guarde de nuevo. Para un televisor webOS (2014 y posteriores), use la integración LG webOS."
+      }
+    },
+    {
+      "key": "tv_1_host",
+      "type": "string",
+      "label": {
+        "en": "TV 1: address",
+        "fr": "Téléviseur 1 : adresse",
+        "de": "Fernseher 1: Adresse",
+        "es": "Televisor 1: dirección"
+      },
+      "description": {
+        "en": "Fixed IP address of the TV (router DHCP reservation recommended).",
+        "fr": "Adresse IP fixe du téléviseur (réservation DHCP dans la box conseillée).",
+        "de": "Feste IP-Adresse des Fernsehers (DHCP-Reservierung im Router empfohlen).",
+        "es": "Dirección IP fija del televisor (se recomienda reserva DHCP en el router)."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.20",
+        "fr": "ex. 192.168.1.20",
+        "de": "z. B. 192.168.1.20",
+        "es": "p. ej. 192.168.1.20"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "tv_1_key",
+      "type": "string",
+      "label": {
+        "en": "TV 1: pairing key",
+        "fr": "Téléviseur 1 : clé d'appairage",
+        "de": "Fernseher 1: Kopplungsschlüssel",
+        "es": "Televisor 1: clave de emparejamiento"
+      },
+      "description": {
+        "en": "The key the TV shows on screen (usually six characters).",
+        "fr": "La clé affichée par le téléviseur (en général six caractères).",
+        "de": "Der Schlüssel, den der Fernseher anzeigt (meist sechs Zeichen).",
+        "es": "La clave que muestra el televisor (normalmente seis caracteres)."
+      },
+      "placeholder": {
+        "en": "e.g. 123456",
+        "fr": "ex. 123456",
+        "de": "z. B. 123456",
+        "es": "p. ej. 123456"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "tv_2_host",
+      "type": "string",
+      "label": {
+        "en": "TV 2: address",
+        "fr": "Téléviseur 2 : adresse",
+        "de": "Fernseher 2: Adresse",
+        "es": "Televisor 2: dirección"
+      },
+      "description": {
+        "en": "Optional: a second NetCast TV.",
+        "fr": "Facultatif : un second téléviseur NetCast.",
+        "de": "Optional: ein zweiter NetCast-Fernseher.",
+        "es": "Opcional: un segundo televisor NetCast."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.20",
+        "fr": "ex. 192.168.1.20",
+        "de": "z. B. 192.168.1.20",
+        "es": "p. ej. 192.168.1.20"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "tv_2_key",
+      "type": "string",
+      "label": {
+        "en": "TV 2: pairing key",
+        "fr": "Téléviseur 2 : clé d'appairage",
+        "de": "Fernseher 2: Kopplungsschlüssel",
+        "es": "Televisor 2: clave de emparejamiento"
+      },
+      "description": {
+        "en": "The key the TV shows on screen (usually six characters).",
+        "fr": "La clé affichée par le téléviseur (en général six caractères).",
+        "de": "Der Schlüssel, den der Fernseher anzeigt (meist sechs Zeichen).",
+        "es": "La clave que muestra el televisor (normalmente seis caracteres)."
+      },
+      "placeholder": {
+        "en": "e.g. 123456",
+        "fr": "ex. 123456",
+        "de": "z. B. 123456",
+        "es": "p. ej. 123456"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the TVs are read.",
+        "fr": "Fréquence de lecture des téléviseurs.",
+        "de": "Wie oft die Fernseher gelesen werden.",
+        "es": "Frecuencia de lectura de los televisores."
+      },
+      "required": false,
+      "default": "10",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "5",
+          "label": {
+            "en": "5 s",
+            "fr": "5 s",
+            "de": "5 s",
+            "es": "5 s"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 s",
+            "fr": "10 s",
+            "de": "10 s",
+            "es": "10 s"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 s",
+            "fr": "30 s",
+            "de": "30 s",
+            "es": "30 s"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 s",
+            "fr": "60 s",
+            "de": "60 s",
+            "es": "60 s"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de funciones"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Names given to the features when the TV is added to Gladys, and language of the messages.",
+        "fr": "Noms donnés aux fonctionnalités à l'ajout du téléviseur dans Gladys, et langue des messages.",
+        "de": "Namen der Funktionen beim Hinzufügen des Fernsehers zu Gladys und Sprache der Meldungen.",
+        "es": "Nombres de las funciones al añadir el televisor a Gladys e idioma de los mensajes."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "show_pairing_key",
+      "label": {
+        "en": "Show the pairing key on the TV",
+        "fr": "Afficher la clé d'appairage sur le téléviseur",
+        "de": "Kopplungsschlüssel am Fernseher anzeigen",
+        "es": "Mostrar la clave de emparejamiento en el televisor"
       },
+      "description": {
+        "en": "The TV must be on and its address saved.",
+        "fr": "Le téléviseur doit être allumé et son adresse enregistrée.",
+        "de": "Der Fernseher muss an und seine Adresse gespeichert sein.",
+        "es": "El televisor debe estar encendido y su dirección guardada."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
-          "key": "device",
+          "key": "tv",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "TV",
+            "fr": "Téléviseur",
+            "de": "Fernseher",
+            "es": "Televisor"
+          },
+          "description": {
+            "en": "Empty: TV 1.",
+            "fr": "Vide : téléviseur 1.",
+            "de": "Leer: Fernseher 1.",
+            "es": "Vacío: televisor 1."
+          },
+          "required": false,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "1",
+              "label": {
+                "en": "TV 1",
+                "fr": "Téléviseur 1",
+                "de": "Fernseher 1",
+                "es": "Televisor 1"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "TV 2",
+                "fr": "Téléviseur 2",
+                "de": "Fernseher 2",
+                "es": "Televisor 2"
+              }
+            }
           ]
         }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
       ]
+    },
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 30
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "send_key",
+      "label": {
+        "en": "Press a key of the LG remote",
+        "fr": "Appuyer sur une touche de la télécommande LG",
+        "de": "Taste der LG-Fernbedienung drücken",
+        "es": "Pulsar una tecla del mando LG"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Sends a remote key to an LG NetCast TV, repeated if asked.",
+        "fr": "Envoie une touche de télécommande à un téléviseur LG NetCast, répétée si besoin.",
+        "de": "Sendet eine Taste an einen LG-NetCast-Fernseher, bei Bedarf wiederholt.",
+        "es": "Envía una tecla del mando a un televisor LG NetCast, repetida si hace falta."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "TV",
+            "fr": "Téléviseur",
+            "de": "Fernseher",
+            "es": "Televisor"
+          },
+          "description": {
+            "en": "Empty: the first TV of the configuration.",
+            "fr": "Vide : le premier téléviseur de la configuration.",
+            "de": "Leer: der erste Fernseher der Konfiguration.",
+            "es": "Vacío: el primer televisor de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "key",
+          "type": "select",
+          "label": {
+            "en": "Key",
+            "fr": "Touche",
+            "de": "Taste",
+            "es": "Tecla"
+          },
+          "required": true,
+          "default": "home",
+          "options": [
+            {
+              "value": "number_0",
+              "label": {
+                "en": "0",
+                "fr": "0",
+                "de": "0",
+                "es": "0"
+              }
+            },
+            {
+              "value": "number_1",
+              "label": {
+                "en": "1",
+                "fr": "1",
+                "de": "1",
+                "es": "1"
+              }
+            },
+            {
+              "value": "number_2",
+              "label": {
+                "en": "2",
+                "fr": "2",
+                "de": "2",
+                "es": "2"
+              }
+            },
+            {
+              "value": "number_3",
+              "label": {
+                "en": "3",
+                "fr": "3",
+                "de": "3",
+                "es": "3"
+              }
+            },
+            {
+              "value": "number_4",
+              "label": {
+                "en": "4",
+                "fr": "4",
+                "de": "4",
+                "es": "4"
+              }
+            },
+            {
+              "value": "number_5",
+              "label": {
+                "en": "5",
+                "fr": "5",
+                "de": "5",
+                "es": "5"
+              }
+            },
+            {
+              "value": "number_6",
+              "label": {
+                "en": "6",
+                "fr": "6",
+                "de": "6",
+                "es": "6"
+              }
+            },
+            {
+              "value": "number_7",
+              "label": {
+                "en": "7",
+                "fr": "7",
+                "de": "7",
+                "es": "7"
+              }
+            },
+            {
+              "value": "number_8",
+              "label": {
+                "en": "8",
+                "fr": "8",
+                "de": "8",
+                "es": "8"
+              }
+            },
+            {
+              "value": "number_9",
+              "label": {
+                "en": "9",
+                "fr": "9",
+                "de": "9",
+                "es": "9"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "ok",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Home",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück",
+                "es": "Atrás"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume +",
+                "fr": "Volume +",
+                "de": "Lautstärke +",
+                "es": "Volumen +"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume −",
+                "fr": "Volume −",
+                "de": "Lautstärke −",
+                "es": "Volumen −"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Muet",
+                "de": "Stumm",
+                "es": "Silencio"
+              }
+            },
+            {
+              "value": "channel_up",
+              "label": {
+                "en": "Channel +",
+                "fr": "Chaîne +",
+                "de": "Kanal +",
+                "es": "Canal +"
+              }
+            },
+            {
+              "value": "channel_down",
+              "label": {
+                "en": "Channel −",
+                "fr": "Chaîne −",
+                "de": "Kanal −",
+                "es": "Canal −"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Wiedergabe",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "fast_forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorspulen",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Zurückspulen",
+                "es": "Retroceso"
+              }
+            },
+            {
+              "value": "skip_forward",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "skip_backward",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück springen",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "record",
+              "label": {
+                "en": "Record",
+                "fr": "Enregistrer",
+                "de": "Aufnahme",
+                "es": "Grabar"
+              }
+            },
+            {
+              "value": "live_tv",
+              "label": {
+                "en": "Live TV",
+                "fr": "TV en direct",
+                "de": "Live-TV",
+                "es": "TV en directo"
+              }
+            },
+            {
+              "value": "guide",
+              "label": {
+                "en": "Guide",
+                "fr": "Guide TV",
+                "de": "TV-Guide",
+                "es": "Guía"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info",
+                "de": "Info",
+                "es": "Info"
+              }
+            },
+            {
+              "value": "ratio",
+              "label": {
+                "en": "Aspect ratio",
+                "fr": "Format d’image",
+                "de": "Bildformat",
+                "es": "Formato"
+              }
+            },
+            {
+              "value": "input",
+              "label": {
+                "en": "Input",
+                "fr": "Entrée",
+                "de": "Eingang",
+                "es": "Entrada"
+              }
+            },
+            {
+              "value": "subtitles",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "channel_list",
+              "label": {
+                "en": "Channel list",
+                "fr": "Liste des chaînes",
+                "de": "Senderliste",
+                "es": "Canales"
+              }
+            },
+            {
+              "value": "teletext",
+              "label": {
+                "en": "Teletext",
+                "fr": "Télétexte",
+                "de": "Videotext",
+                "es": "Teletexto"
+              }
+            },
+            {
+              "value": "previous_channel",
+              "label": {
+                "en": "Last channel",
+                "fr": "Chaîne précédente",
+                "de": "Letzter Kanal",
+                "es": "Canal anterior"
+              }
+            },
+            {
+              "value": "favorites",
+              "label": {
+                "en": "Favourites",
+                "fr": "Favoris",
+                "de": "Favoriten",
+                "es": "Favoritos"
+              }
+            },
+            {
+              "value": "quick_menu",
+              "label": {
+                "en": "Quick menu",
+                "fr": "Menu rapide",
+                "de": "Schnellmenü",
+                "es": "Menú rápido"
+              }
+            },
+            {
+              "value": "av_mode",
+              "label": {
+                "en": "AV mode",
+                "fr": "Mode AV",
+                "de": "AV-Modus",
+                "es": "Modo AV"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "apps",
+              "label": {
+                "en": "Apps",
+                "fr": "Applications",
+                "de": "Apps",
+                "es": "Aplicaciones"
+              }
+            }
+          ]
+        },
+        {
+          "key": "repeat",
+          "type": "number",
+          "label": {
+            "en": "Presses",
+            "fr": "Appuis",
+            "de": "Anzahl",
+            "es": "Pulsaciones"
+          },
+          "description": {
+            "en": "1 to 20.",
+            "fr": "De 1 à 20.",
+            "de": "1 bis 20.",
+            "es": "De 1 a 20."
+          },
+          "required": false,
+          "default": 1,
+          "min": 1,
+          "max": 20
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "presses",
+          "type": "number",
+          "label": {
+            "en": "Presses sent",
+            "fr": "Appuis envoyés",
+            "de": "Gesendete Tastendrücke",
+            "es": "Pulsaciones enviadas"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "remote",
+      "label": {
+        "en": "LG remote",
+        "fr": "Télécommande LG",
+        "de": "LG-Fernbedienung",
+        "es": "Mando LG"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "State, channel or input, volume, and Turn off, Volume and Mute buttons.",
+        "fr": "État, chaîne ou entrée, volume, et boutons Éteindre, volume et muet.",
+        "de": "Status, Kanal oder Eingang, Lautstärke sowie Aus-, Lautstärke- und Stumm-Tasten.",
+        "es": "Estado, canal o entrada, volumen y botones de apagado, volumen y silencio."
+      },
+      "icon": "tv",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "TV",
+            "fr": "Téléviseur",
+            "de": "Fernseher",
+            "es": "Televisor"
+          },
+          "description": {
+            "en": "Empty: the first TV of the configuration.",
+            "fr": "Vide : le premier téléviseur de la configuration.",
+            "de": "Leer: der erste Fernseher der Konfiguration.",
+            "es": "Vacío: el primer televisor de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "show_power",
+          "type": "boolean",
+          "label": {
+            "en": "Show the Turn off button",
+            "fr": "Afficher le bouton Éteindre",
+            "de": "Aus-Taste anzeigen",
+            "es": "Mostrar el botón Apagar"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_volume",
+          "type": "boolean",
+          "label": {
+            "en": "Show the volume buttons",
+            "fr": "Afficher les boutons de volume",
+            "de": "Lautstärketasten anzeigen",
+            "es": "Mostrar los botones de volumen"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_mute",
+          "type": "boolean",
+          "label": {
+            "en": "Show the Mute button",
+            "fr": "Afficher le bouton Muet",
+            "de": "Stumm-Taste anzeigen",
+            "es": "Mostrar el botón Silencio"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "key": "keys",
+      "label": {
+        "en": "LG keys",
+        "fr": "Touches LG",
+        "de": "LG-Tasten",
+        "es": "Teclas LG"
+      },
+      "description": {
+        "en": "Four remote keys of your choice: channels, Home, Back, arrows…",
+        "fr": "Quatre touches de télécommande au choix : chaînes, accueil, retour, flèches…",
+        "de": "Vier Tasten nach Wahl: Kanäle, Home, Zurück, Pfeile…",
+        "es": "Cuatro teclas del mando a elegir: canales, inicio, atrás, flechas…"
+      },
+      "icon": "grid",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "TV",
+            "fr": "Téléviseur",
+            "de": "Fernseher",
+            "es": "Televisor"
+          },
+          "description": {
+            "en": "Empty: the first TV of the configuration.",
+            "fr": "Vide : le premier téléviseur de la configuration.",
+            "de": "Leer: der erste Fernseher der Konfiguration.",
+            "es": "Vacío: el primer televisor de la configuración."
+          },
+          "required": false
+        },
+        {
+          "key": "key_1",
+          "type": "select",
+          "label": {
+            "en": "Key 1",
+            "fr": "Touche 1",
+            "de": "Taste 1",
+            "es": "Tecla 1"
+          },
+          "required": false,
+          "default": "channel_down",
+          "options": [
+            {
+              "value": "number_0",
+              "label": {
+                "en": "0",
+                "fr": "0",
+                "de": "0",
+                "es": "0"
+              }
+            },
+            {
+              "value": "number_1",
+              "label": {
+                "en": "1",
+                "fr": "1",
+                "de": "1",
+                "es": "1"
+              }
+            },
+            {
+              "value": "number_2",
+              "label": {
+                "en": "2",
+                "fr": "2",
+                "de": "2",
+                "es": "2"
+              }
+            },
+            {
+              "value": "number_3",
+              "label": {
+                "en": "3",
+                "fr": "3",
+                "de": "3",
+                "es": "3"
+              }
+            },
+            {
+              "value": "number_4",
+              "label": {
+                "en": "4",
+                "fr": "4",
+                "de": "4",
+                "es": "4"
+              }
+            },
+            {
+              "value": "number_5",
+              "label": {
+                "en": "5",
+                "fr": "5",
+                "de": "5",
+                "es": "5"
+              }
+            },
+            {
+              "value": "number_6",
+              "label": {
+                "en": "6",
+                "fr": "6",
+                "de": "6",
+                "es": "6"
+              }
+            },
+            {
+              "value": "number_7",
+              "label": {
+                "en": "7",
+                "fr": "7",
+                "de": "7",
+                "es": "7"
+              }
+            },
+            {
+              "value": "number_8",
+              "label": {
+                "en": "8",
+                "fr": "8",
+                "de": "8",
+                "es": "8"
+              }
+            },
+            {
+              "value": "number_9",
+              "label": {
+                "en": "9",
+                "fr": "9",
+                "de": "9",
+                "es": "9"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "ok",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Home",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück",
+                "es": "Atrás"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume +",
+                "fr": "Volume +",
+                "de": "Lautstärke +",
+                "es": "Volumen +"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume −",
+                "fr": "Volume −",
+                "de": "Lautstärke −",
+                "es": "Volumen −"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Muet",
+                "de": "Stumm",
+                "es": "Silencio"
+              }
+            },
+            {
+              "value": "channel_up",
+              "label": {
+                "en": "Channel +",
+                "fr": "Chaîne +",
+                "de": "Kanal +",
+                "es": "Canal +"
+              }
+            },
+            {
+              "value": "channel_down",
+              "label": {
+                "en": "Channel −",
+                "fr": "Chaîne −",
+                "de": "Kanal −",
+                "es": "Canal −"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Wiedergabe",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "fast_forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorspulen",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Zurückspulen",
+                "es": "Retroceso"
+              }
+            },
+            {
+              "value": "skip_forward",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "skip_backward",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück springen",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "record",
+              "label": {
+                "en": "Record",
+                "fr": "Enregistrer",
+                "de": "Aufnahme",
+                "es": "Grabar"
+              }
+            },
+            {
+              "value": "live_tv",
+              "label": {
+                "en": "Live TV",
+                "fr": "TV en direct",
+                "de": "Live-TV",
+                "es": "TV en directo"
+              }
+            },
+            {
+              "value": "guide",
+              "label": {
+                "en": "Guide",
+                "fr": "Guide TV",
+                "de": "TV-Guide",
+                "es": "Guía"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info",
+                "de": "Info",
+                "es": "Info"
+              }
+            },
+            {
+              "value": "ratio",
+              "label": {
+                "en": "Aspect ratio",
+                "fr": "Format d’image",
+                "de": "Bildformat",
+                "es": "Formato"
+              }
+            },
+            {
+              "value": "input",
+              "label": {
+                "en": "Input",
+                "fr": "Entrée",
+                "de": "Eingang",
+                "es": "Entrada"
+              }
+            },
+            {
+              "value": "subtitles",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "channel_list",
+              "label": {
+                "en": "Channel list",
+                "fr": "Liste des chaînes",
+                "de": "Senderliste",
+                "es": "Canales"
+              }
+            },
+            {
+              "value": "teletext",
+              "label": {
+                "en": "Teletext",
+                "fr": "Télétexte",
+                "de": "Videotext",
+                "es": "Teletexto"
+              }
+            },
+            {
+              "value": "previous_channel",
+              "label": {
+                "en": "Last channel",
+                "fr": "Chaîne précédente",
+                "de": "Letzter Kanal",
+                "es": "Canal anterior"
+              }
+            },
+            {
+              "value": "favorites",
+              "label": {
+                "en": "Favourites",
+                "fr": "Favoris",
+                "de": "Favoriten",
+                "es": "Favoritos"
+              }
+            },
+            {
+              "value": "quick_menu",
+              "label": {
+                "en": "Quick menu",
+                "fr": "Menu rapide",
+                "de": "Schnellmenü",
+                "es": "Menú rápido"
+              }
+            },
+            {
+              "value": "av_mode",
+              "label": {
+                "en": "AV mode",
+                "fr": "Mode AV",
+                "de": "AV-Modus",
+                "es": "Modo AV"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "apps",
+              "label": {
+                "en": "Apps",
+                "fr": "Applications",
+                "de": "Apps",
+                "es": "Aplicaciones"
+              }
+            },
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune",
+                "de": "Keine",
+                "es": "Ninguna"
+              }
+            }
+          ]
+        },
+        {
+          "key": "key_2",
+          "type": "select",
+          "label": {
+            "en": "Key 2",
+            "fr": "Touche 2",
+            "de": "Taste 2",
+            "es": "Tecla 2"
+          },
+          "required": false,
+          "default": "channel_up",
+          "options": [
+            {
+              "value": "number_0",
+              "label": {
+                "en": "0",
+                "fr": "0",
+                "de": "0",
+                "es": "0"
+              }
+            },
+            {
+              "value": "number_1",
+              "label": {
+                "en": "1",
+                "fr": "1",
+                "de": "1",
+                "es": "1"
+              }
+            },
+            {
+              "value": "number_2",
+              "label": {
+                "en": "2",
+                "fr": "2",
+                "de": "2",
+                "es": "2"
+              }
+            },
+            {
+              "value": "number_3",
+              "label": {
+                "en": "3",
+                "fr": "3",
+                "de": "3",
+                "es": "3"
+              }
+            },
+            {
+              "value": "number_4",
+              "label": {
+                "en": "4",
+                "fr": "4",
+                "de": "4",
+                "es": "4"
+              }
+            },
+            {
+              "value": "number_5",
+              "label": {
+                "en": "5",
+                "fr": "5",
+                "de": "5",
+                "es": "5"
+              }
+            },
+            {
+              "value": "number_6",
+              "label": {
+                "en": "6",
+                "fr": "6",
+                "de": "6",
+                "es": "6"
+              }
+            },
+            {
+              "value": "number_7",
+              "label": {
+                "en": "7",
+                "fr": "7",
+                "de": "7",
+                "es": "7"
+              }
+            },
+            {
+              "value": "number_8",
+              "label": {
+                "en": "8",
+                "fr": "8",
+                "de": "8",
+                "es": "8"
+              }
+            },
+            {
+              "value": "number_9",
+              "label": {
+                "en": "9",
+                "fr": "9",
+                "de": "9",
+                "es": "9"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "ok",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Home",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück",
+                "es": "Atrás"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume +",
+                "fr": "Volume +",
+                "de": "Lautstärke +",
+                "es": "Volumen +"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume −",
+                "fr": "Volume −",
+                "de": "Lautstärke −",
+                "es": "Volumen −"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Muet",
+                "de": "Stumm",
+                "es": "Silencio"
+              }
+            },
+            {
+              "value": "channel_up",
+              "label": {
+                "en": "Channel +",
+                "fr": "Chaîne +",
+                "de": "Kanal +",
+                "es": "Canal +"
+              }
+            },
+            {
+              "value": "channel_down",
+              "label": {
+                "en": "Channel −",
+                "fr": "Chaîne −",
+                "de": "Kanal −",
+                "es": "Canal −"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Wiedergabe",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "fast_forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorspulen",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Zurückspulen",
+                "es": "Retroceso"
+              }
+            },
+            {
+              "value": "skip_forward",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "skip_backward",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück springen",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "record",
+              "label": {
+                "en": "Record",
+                "fr": "Enregistrer",
+                "de": "Aufnahme",
+                "es": "Grabar"
+              }
+            },
+            {
+              "value": "live_tv",
+              "label": {
+                "en": "Live TV",
+                "fr": "TV en direct",
+                "de": "Live-TV",
+                "es": "TV en directo"
+              }
+            },
+            {
+              "value": "guide",
+              "label": {
+                "en": "Guide",
+                "fr": "Guide TV",
+                "de": "TV-Guide",
+                "es": "Guía"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info",
+                "de": "Info",
+                "es": "Info"
+              }
+            },
+            {
+              "value": "ratio",
+              "label": {
+                "en": "Aspect ratio",
+                "fr": "Format d’image",
+                "de": "Bildformat",
+                "es": "Formato"
+              }
+            },
+            {
+              "value": "input",
+              "label": {
+                "en": "Input",
+                "fr": "Entrée",
+                "de": "Eingang",
+                "es": "Entrada"
+              }
+            },
+            {
+              "value": "subtitles",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "channel_list",
+              "label": {
+                "en": "Channel list",
+                "fr": "Liste des chaînes",
+                "de": "Senderliste",
+                "es": "Canales"
+              }
+            },
+            {
+              "value": "teletext",
+              "label": {
+                "en": "Teletext",
+                "fr": "Télétexte",
+                "de": "Videotext",
+                "es": "Teletexto"
+              }
+            },
+            {
+              "value": "previous_channel",
+              "label": {
+                "en": "Last channel",
+                "fr": "Chaîne précédente",
+                "de": "Letzter Kanal",
+                "es": "Canal anterior"
+              }
+            },
+            {
+              "value": "favorites",
+              "label": {
+                "en": "Favourites",
+                "fr": "Favoris",
+                "de": "Favoriten",
+                "es": "Favoritos"
+              }
+            },
+            {
+              "value": "quick_menu",
+              "label": {
+                "en": "Quick menu",
+                "fr": "Menu rapide",
+                "de": "Schnellmenü",
+                "es": "Menú rápido"
+              }
+            },
+            {
+              "value": "av_mode",
+              "label": {
+                "en": "AV mode",
+                "fr": "Mode AV",
+                "de": "AV-Modus",
+                "es": "Modo AV"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "apps",
+              "label": {
+                "en": "Apps",
+                "fr": "Applications",
+                "de": "Apps",
+                "es": "Aplicaciones"
+              }
+            },
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune",
+                "de": "Keine",
+                "es": "Ninguna"
+              }
+            }
+          ]
+        },
+        {
+          "key": "key_3",
+          "type": "select",
+          "label": {
+            "en": "Key 3",
+            "fr": "Touche 3",
+            "de": "Taste 3",
+            "es": "Tecla 3"
+          },
+          "required": false,
+          "default": "home",
+          "options": [
+            {
+              "value": "number_0",
+              "label": {
+                "en": "0",
+                "fr": "0",
+                "de": "0",
+                "es": "0"
+              }
+            },
+            {
+              "value": "number_1",
+              "label": {
+                "en": "1",
+                "fr": "1",
+                "de": "1",
+                "es": "1"
+              }
+            },
+            {
+              "value": "number_2",
+              "label": {
+                "en": "2",
+                "fr": "2",
+                "de": "2",
+                "es": "2"
+              }
+            },
+            {
+              "value": "number_3",
+              "label": {
+                "en": "3",
+                "fr": "3",
+                "de": "3",
+                "es": "3"
+              }
+            },
+            {
+              "value": "number_4",
+              "label": {
+                "en": "4",
+                "fr": "4",
+                "de": "4",
+                "es": "4"
+              }
+            },
+            {
+              "value": "number_5",
+              "label": {
+                "en": "5",
+                "fr": "5",
+                "de": "5",
+                "es": "5"
+              }
+            },
+            {
+              "value": "number_6",
+              "label": {
+                "en": "6",
+                "fr": "6",
+                "de": "6",
+                "es": "6"
+              }
+            },
+            {
+              "value": "number_7",
+              "label": {
+                "en": "7",
+                "fr": "7",
+                "de": "7",
+                "es": "7"
+              }
+            },
+            {
+              "value": "number_8",
+              "label": {
+                "en": "8",
+                "fr": "8",
+                "de": "8",
+                "es": "8"
+              }
+            },
+            {
+              "value": "number_9",
+              "label": {
+                "en": "9",
+                "fr": "9",
+                "de": "9",
+                "es": "9"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "ok",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Home",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück",
+                "es": "Atrás"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume +",
+                "fr": "Volume +",
+                "de": "Lautstärke +",
+                "es": "Volumen +"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume −",
+                "fr": "Volume −",
+                "de": "Lautstärke −",
+                "es": "Volumen −"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Muet",
+                "de": "Stumm",
+                "es": "Silencio"
+              }
+            },
+            {
+              "value": "channel_up",
+              "label": {
+                "en": "Channel +",
+                "fr": "Chaîne +",
+                "de": "Kanal +",
+                "es": "Canal +"
+              }
+            },
+            {
+              "value": "channel_down",
+              "label": {
+                "en": "Channel −",
+                "fr": "Chaîne −",
+                "de": "Kanal −",
+                "es": "Canal −"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Wiedergabe",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "fast_forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorspulen",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Zurückspulen",
+                "es": "Retroceso"
+              }
+            },
+            {
+              "value": "skip_forward",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "skip_backward",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück springen",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "record",
+              "label": {
+                "en": "Record",
+                "fr": "Enregistrer",
+                "de": "Aufnahme",
+                "es": "Grabar"
+              }
+            },
+            {
+              "value": "live_tv",
+              "label": {
+                "en": "Live TV",
+                "fr": "TV en direct",
+                "de": "Live-TV",
+                "es": "TV en directo"
+              }
+            },
+            {
+              "value": "guide",
+              "label": {
+                "en": "Guide",
+                "fr": "Guide TV",
+                "de": "TV-Guide",
+                "es": "Guía"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info",
+                "de": "Info",
+                "es": "Info"
+              }
+            },
+            {
+              "value": "ratio",
+              "label": {
+                "en": "Aspect ratio",
+                "fr": "Format d’image",
+                "de": "Bildformat",
+                "es": "Formato"
+              }
+            },
+            {
+              "value": "input",
+              "label": {
+                "en": "Input",
+                "fr": "Entrée",
+                "de": "Eingang",
+                "es": "Entrada"
+              }
+            },
+            {
+              "value": "subtitles",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "channel_list",
+              "label": {
+                "en": "Channel list",
+                "fr": "Liste des chaînes",
+                "de": "Senderliste",
+                "es": "Canales"
+              }
+            },
+            {
+              "value": "teletext",
+              "label": {
+                "en": "Teletext",
+                "fr": "Télétexte",
+                "de": "Videotext",
+                "es": "Teletexto"
+              }
+            },
+            {
+              "value": "previous_channel",
+              "label": {
+                "en": "Last channel",
+                "fr": "Chaîne précédente",
+                "de": "Letzter Kanal",
+                "es": "Canal anterior"
+              }
+            },
+            {
+              "value": "favorites",
+              "label": {
+                "en": "Favourites",
+                "fr": "Favoris",
+                "de": "Favoriten",
+                "es": "Favoritos"
+              }
+            },
+            {
+              "value": "quick_menu",
+              "label": {
+                "en": "Quick menu",
+                "fr": "Menu rapide",
+                "de": "Schnellmenü",
+                "es": "Menú rápido"
+              }
+            },
+            {
+              "value": "av_mode",
+              "label": {
+                "en": "AV mode",
+                "fr": "Mode AV",
+                "de": "AV-Modus",
+                "es": "Modo AV"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "apps",
+              "label": {
+                "en": "Apps",
+                "fr": "Applications",
+                "de": "Apps",
+                "es": "Aplicaciones"
+              }
+            },
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune",
+                "de": "Keine",
+                "es": "Ninguna"
+              }
+            }
+          ]
+        },
+        {
+          "key": "key_4",
+          "type": "select",
+          "label": {
+            "en": "Key 4",
+            "fr": "Touche 4",
+            "de": "Taste 4",
+            "es": "Tecla 4"
+          },
+          "required": false,
+          "default": "back",
+          "options": [
+            {
+              "value": "number_0",
+              "label": {
+                "en": "0",
+                "fr": "0",
+                "de": "0",
+                "es": "0"
+              }
+            },
+            {
+              "value": "number_1",
+              "label": {
+                "en": "1",
+                "fr": "1",
+                "de": "1",
+                "es": "1"
+              }
+            },
+            {
+              "value": "number_2",
+              "label": {
+                "en": "2",
+                "fr": "2",
+                "de": "2",
+                "es": "2"
+              }
+            },
+            {
+              "value": "number_3",
+              "label": {
+                "en": "3",
+                "fr": "3",
+                "de": "3",
+                "es": "3"
+              }
+            },
+            {
+              "value": "number_4",
+              "label": {
+                "en": "4",
+                "fr": "4",
+                "de": "4",
+                "es": "4"
+              }
+            },
+            {
+              "value": "number_5",
+              "label": {
+                "en": "5",
+                "fr": "5",
+                "de": "5",
+                "es": "5"
+              }
+            },
+            {
+              "value": "number_6",
+              "label": {
+                "en": "6",
+                "fr": "6",
+                "de": "6",
+                "es": "6"
+              }
+            },
+            {
+              "value": "number_7",
+              "label": {
+                "en": "7",
+                "fr": "7",
+                "de": "7",
+                "es": "7"
+              }
+            },
+            {
+              "value": "number_8",
+              "label": {
+                "en": "8",
+                "fr": "8",
+                "de": "8",
+                "es": "8"
+              }
+            },
+            {
+              "value": "number_9",
+              "label": {
+                "en": "9",
+                "fr": "9",
+                "de": "9",
+                "es": "9"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Up",
+                "fr": "Haut",
+                "de": "Hoch",
+                "es": "Arriba"
+              }
+            },
+            {
+              "value": "down",
+              "label": {
+                "en": "Down",
+                "fr": "Bas",
+                "de": "Runter",
+                "es": "Abajo"
+              }
+            },
+            {
+              "value": "left",
+              "label": {
+                "en": "Left",
+                "fr": "Gauche",
+                "de": "Links",
+                "es": "Izquierda"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "en": "Right",
+                "fr": "Droite",
+                "de": "Rechts",
+                "es": "Derecha"
+              }
+            },
+            {
+              "value": "ok",
+              "label": {
+                "en": "OK",
+                "fr": "OK",
+                "de": "OK",
+                "es": "OK"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Home",
+                "fr": "Accueil",
+                "de": "Home",
+                "es": "Inicio"
+              }
+            },
+            {
+              "value": "back",
+              "label": {
+                "en": "Back",
+                "fr": "Retour",
+                "de": "Zurück",
+                "es": "Atrás"
+              }
+            },
+            {
+              "value": "volume_up",
+              "label": {
+                "en": "Volume +",
+                "fr": "Volume +",
+                "de": "Lautstärke +",
+                "es": "Volumen +"
+              }
+            },
+            {
+              "value": "volume_down",
+              "label": {
+                "en": "Volume −",
+                "fr": "Volume −",
+                "de": "Lautstärke −",
+                "es": "Volumen −"
+              }
+            },
+            {
+              "value": "mute",
+              "label": {
+                "en": "Mute",
+                "fr": "Muet",
+                "de": "Stumm",
+                "es": "Silencio"
+              }
+            },
+            {
+              "value": "channel_up",
+              "label": {
+                "en": "Channel +",
+                "fr": "Chaîne +",
+                "de": "Kanal +",
+                "es": "Canal +"
+              }
+            },
+            {
+              "value": "channel_down",
+              "label": {
+                "en": "Channel −",
+                "fr": "Chaîne −",
+                "de": "Kanal −",
+                "es": "Canal −"
+              }
+            },
+            {
+              "value": "blue",
+              "label": {
+                "en": "Blue",
+                "fr": "Bleu",
+                "de": "Blau",
+                "es": "Azul"
+              }
+            },
+            {
+              "value": "green",
+              "label": {
+                "en": "Green",
+                "fr": "Vert",
+                "de": "Grün",
+                "es": "Verde"
+              }
+            },
+            {
+              "value": "red",
+              "label": {
+                "en": "Red",
+                "fr": "Rouge",
+                "de": "Rot",
+                "es": "Rojo"
+              }
+            },
+            {
+              "value": "yellow",
+              "label": {
+                "en": "Yellow",
+                "fr": "Jaune",
+                "de": "Gelb",
+                "es": "Amarillo"
+              }
+            },
+            {
+              "value": "play",
+              "label": {
+                "en": "Play",
+                "fr": "Lecture",
+                "de": "Wiedergabe",
+                "es": "Reproducir"
+              }
+            },
+            {
+              "value": "pause",
+              "label": {
+                "en": "Pause",
+                "fr": "Pause",
+                "de": "Pause",
+                "es": "Pausa"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Stop",
+                "de": "Stopp",
+                "es": "Detener"
+              }
+            },
+            {
+              "value": "fast_forward",
+              "label": {
+                "en": "Fast forward",
+                "fr": "Avance rapide",
+                "de": "Vorspulen",
+                "es": "Avance rápido"
+              }
+            },
+            {
+              "value": "rewind",
+              "label": {
+                "en": "Rewind",
+                "fr": "Retour rapide",
+                "de": "Zurückspulen",
+                "es": "Retroceso"
+              }
+            },
+            {
+              "value": "skip_forward",
+              "label": {
+                "en": "Next",
+                "fr": "Suivant",
+                "de": "Weiter",
+                "es": "Siguiente"
+              }
+            },
+            {
+              "value": "skip_backward",
+              "label": {
+                "en": "Previous",
+                "fr": "Précédent",
+                "de": "Zurück springen",
+                "es": "Anterior"
+              }
+            },
+            {
+              "value": "record",
+              "label": {
+                "en": "Record",
+                "fr": "Enregistrer",
+                "de": "Aufnahme",
+                "es": "Grabar"
+              }
+            },
+            {
+              "value": "live_tv",
+              "label": {
+                "en": "Live TV",
+                "fr": "TV en direct",
+                "de": "Live-TV",
+                "es": "TV en directo"
+              }
+            },
+            {
+              "value": "guide",
+              "label": {
+                "en": "Guide",
+                "fr": "Guide TV",
+                "de": "TV-Guide",
+                "es": "Guía"
+              }
+            },
+            {
+              "value": "info",
+              "label": {
+                "en": "Info",
+                "fr": "Info",
+                "de": "Info",
+                "es": "Info"
+              }
+            },
+            {
+              "value": "ratio",
+              "label": {
+                "en": "Aspect ratio",
+                "fr": "Format d’image",
+                "de": "Bildformat",
+                "es": "Formato"
+              }
+            },
+            {
+              "value": "input",
+              "label": {
+                "en": "Input",
+                "fr": "Entrée",
+                "de": "Eingang",
+                "es": "Entrada"
+              }
+            },
+            {
+              "value": "subtitles",
+              "label": {
+                "en": "Subtitles",
+                "fr": "Sous-titres",
+                "de": "Untertitel",
+                "es": "Subtítulos"
+              }
+            },
+            {
+              "value": "channel_list",
+              "label": {
+                "en": "Channel list",
+                "fr": "Liste des chaînes",
+                "de": "Senderliste",
+                "es": "Canales"
+              }
+            },
+            {
+              "value": "teletext",
+              "label": {
+                "en": "Teletext",
+                "fr": "Télétexte",
+                "de": "Videotext",
+                "es": "Teletexto"
+              }
+            },
+            {
+              "value": "previous_channel",
+              "label": {
+                "en": "Last channel",
+                "fr": "Chaîne précédente",
+                "de": "Letzter Kanal",
+                "es": "Canal anterior"
+              }
+            },
+            {
+              "value": "favorites",
+              "label": {
+                "en": "Favourites",
+                "fr": "Favoris",
+                "de": "Favoriten",
+                "es": "Favoritos"
+              }
+            },
+            {
+              "value": "quick_menu",
+              "label": {
+                "en": "Quick menu",
+                "fr": "Menu rapide",
+                "de": "Schnellmenü",
+                "es": "Menú rápido"
+              }
+            },
+            {
+              "value": "av_mode",
+              "label": {
+                "en": "AV mode",
+                "fr": "Mode AV",
+                "de": "AV-Modus",
+                "es": "Modo AV"
+              }
+            },
+            {
+              "value": "exit",
+              "label": {
+                "en": "Exit",
+                "fr": "Quitter",
+                "de": "Beenden",
+                "es": "Salir"
+              }
+            },
+            {
+              "value": "apps",
+              "label": {
+                "en": "Apps",
+                "fr": "Applications",
+                "de": "Apps",
+                "es": "Aplicaciones"
+              }
+            },
+            {
+              "value": "none",
+              "label": {
+                "en": "None",
+                "fr": "Aucune",
+                "de": "Keine",
+                "es": "Ninguna"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

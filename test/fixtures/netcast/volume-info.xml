@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><envelope><ROAPError>200</ROAPError><ROAPErrorDetail>OK</ROAPErrorDetail><dataList name="Volume Info"><data><mute>{{mute}}</mute><minLevel>0</minLevel><maxLevel>{{max}}</maxLevel><level>{{level}}</level></data></dataList></envelope>
